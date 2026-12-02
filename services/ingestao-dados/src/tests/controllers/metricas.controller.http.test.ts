@@ -12,7 +12,7 @@ jest.mock("../../repositories/staging-valkey.repository", () => ({
   lerMetricas: jest.fn(),
 }));
 
-// Integração sem containers: rota do Express + middleware JWT/papel +
+// Teste unitário (sem containers): rota do Express + middleware JWT/papel +
 // controller; só o Valkey (lerMetricas) é falso. A leitura real do Valkey está
 // em staging-valkey.integration.test.ts e o unitário em metricas.controller.test.ts.
 describe("GET /ingestao/metricas", () => {
