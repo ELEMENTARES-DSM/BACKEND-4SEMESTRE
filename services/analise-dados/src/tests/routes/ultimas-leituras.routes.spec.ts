@@ -29,7 +29,7 @@ function gerarToken(payload: {
   return jwt.sign(payload, JWT_SECRET, { algorithm: "HS256" });
 }
 
-describe("GET /analise/estacoes/:id/ultimas-leituras (Integração)", () => {
+describe("GET /analise/estacoes/:id/ultimas-leituras", () => {
   beforeAll(() => {
     process.env.JWT_SECRET = JWT_SECRET;
   });

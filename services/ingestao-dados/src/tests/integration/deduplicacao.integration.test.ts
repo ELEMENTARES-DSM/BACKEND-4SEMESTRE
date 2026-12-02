@@ -21,7 +21,9 @@ import { gravarEVerificar, usarValkeyDeTeste } from "./helpers/valkey";
 // O PostgreSQL de teste só tem a tabela estacoes, num schema isolado.
 const integration = describe;
 
-const AGORA = new Date("2026-11-16T10:00:00.000Z");
+// A expiração é aplicada pelo Valkey com o relógio real. Uma data fixa acaba
+// ficando no passado e faz as chaves expirarem imediatamente no CI.
+const AGORA = new Date(Math.floor(Date.now() / 1000) * 1000);
 const segundos = (iso: string): number => Math.floor(Date.parse(iso) / 1000);
 
 integration("US-13 · duplicata pela chave staging:visto no Valkey", () => {
