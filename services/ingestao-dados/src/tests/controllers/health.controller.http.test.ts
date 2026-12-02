@@ -9,7 +9,7 @@ jest.mock("../../services/staging-publisher.service", () => ({
   rabbitMqConectado: jest.fn(),
 }));
 
-// Integração sem containers: rota do Express + controller + estado real do MQTT.
+// Teste unitário (sem containers): rota do Express + controller + estado real do MQTT.
 // O unitário de obterSaude está em health.controller.test.ts.
 describe("GET /ingestao/health", () => {
   beforeEach(() => {

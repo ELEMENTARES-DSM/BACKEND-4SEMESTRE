@@ -34,6 +34,10 @@ describe('Seeds Integration: seed-historico-30-dias.sql', () => {
       bancoDisponivel = false;
     }
 
+    if (!bancoDisponivel) {
+      throw new Error('Banco de teste indisponível: defina TEST_DATABASE_URL ou DATABASE_URL');
+    }
+
     if (bancoDisponivel) {
       // 1. Limpar registros anteriores de teste
       await pool.query(`
@@ -98,10 +102,6 @@ describe('Seeds Integration: seed-historico-30-dias.sql', () => {
   });
 
   it('deve popular o banco com a volumetria correta de 30 dias e estação recente', async () => {
-    if (!bancoDisponivel) {
-      return;
-    }
-
     // Estação A: 30 dias * 24 horas = ~721 horas. 3 sensores = ~2163 medidas válidas + 31 inválidas (> 2100)
     const resultEstacaoA = await pool.query(`
       SELECT COUNT(*) as total 
@@ -126,10 +126,6 @@ describe('Seeds Integration: seed-historico-30-dias.sql', () => {
   });
 
   it('deve desconsiderar registros com valida = false no cálculo de médias e agregação de IQAr', async () => {
-    if (!bancoDisponivel) {
-      return;
-    }
-
     // Consulta calculando média apenas das medidas válidas vs média geral (com os 9999 inválidos)
     const result = await pool.query(`
       SELECT 
@@ -156,10 +152,6 @@ describe('Seeds Integration: seed-historico-30-dias.sql', () => {
   });
 
   it('deve identificar estação recém-instalada com dados insuficientes (< 24h) para o IQAr', async () => {
-    if (!bancoDisponivel) {
-      return;
-    }
-
     const result = await pool.query(`
       SELECT 
         MIN(to_timestamp(m.unixtime)) as primeira_medida,
