@@ -152,8 +152,13 @@ jobs:
             fluxo_ingestao:
               - "services/ingestao-dados/**"
               - "services/servico-validacao/**"
+              - "services/gestao-estacoes/**"
               - "services/simulador-estacoes/**"
               - "tests/fluxo-ingestao/**"
+              - "scripts/teste-fluxo-ingestao.sh"
+              - ".env.ci"
+              - "docker-compose*.yml"
+              - "mosquitto/**"
             infra:
               - "**/Dockerfile"
               - "docker-compose*.yml"
@@ -446,6 +451,7 @@ jobs:
     needs: [detectar-mudancas]
     if: needs.detectar-mudancas.outputs.fluxo_ingestao == 'true' || needs.detectar-mudancas.outputs.run_all == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -473,6 +479,41 @@ jobs:
 
       - name: Rodar Testes (teste do fluxo de ingestão)
         run: npm test
+
+      # A partir daqui: cadeia completa no Docker Compose (US-21), na raiz do repo.
+      - name: Preparar o .env do teste de fluxo
+        working-directory: .
+        run: cp .env.ci .env
+
+      - name: Subir os serviços da cadeia de ingestão
+        working-directory: .
+        run: >-
+          docker compose up -d --build --wait
+          postgres rabbitmq mosquitto valkey
+          gestao-usuarios gestao-estacoes alertas-notificacoes
+          ingestao-dados servico-validacao
+
+      - name: Aplicar as migrations
+        working-directory: .
+        run: |
+          set -euo pipefail
+          for s in gestao-usuarios gestao-estacoes alertas-notificacoes ingestao-dados servico-validacao; do
+            docker compose exec -T "$s" npm run migrate -- up
+          done
+
+      - name: Rodar o teste da cadeia de ingestão (balanço de medidas)
+        working-directory: .
+        run: bash scripts/teste-fluxo-ingestao.sh --medidas 200 --tempo-limite 180
+
+      - name: Mostrar logs do compose (em caso de falha)
+        if: failure()
+        working-directory: .
+        run: docker compose logs --no-color --tail=200
+
+      - name: Derrubar o compose
+        if: always()
+        working-directory: .
+        run: docker compose down --volumes
 
   validar-infra:
     needs: [detectar-mudancas]
